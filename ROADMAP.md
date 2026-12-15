@@ -75,10 +75,6 @@ Tauri v2 + SvelteKit with Svelte 5, with Lightroom catalog integration.
 - No C build: AVIF photos decode through ImageIO on macOS; elsewhere AVIF input is refused;
   no animated `.avif` clip
 
-### Framing
-- Suggest focal points from detected faces: lightcraft's pure-Rust YuNet, vendored,
-  model bundled
-
 ---
 
 ## 📋 Planned
@@ -119,9 +115,6 @@ and never links or modifies its code (AGPL-3.0). Details: [docs/rapidraw.md](doc
 ---
 
 ## 💡 Suggestions
-
-### Smarter framing
-- Saliency detection to seed focal points where there are no faces (faces: done)
 
 ### Photo library sources
 - **Lightcraft library as a source** (not scheduled; looked at 2026-10-11).
