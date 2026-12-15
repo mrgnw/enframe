@@ -40,7 +40,7 @@ One coordinating thread runs the plan; agents do the card work. The coordinator 
 **Gotchas**
 
 - A shell hook blocks `grep`/`rg`/`ls` on `.paseo` paths and some heredocs (it reads them as home-rooted walks). Write Python to a file in `/tmp` and `uv run` it; read logs with the Read tool.
-- The Mac build has no C libraries (AVIF decodes through ImageIO, #33) and builds clean in about 5 s. Linux builds libavif and dav1d from sources cached in `~/.cache/pinframe-sources`, about 3 min on a 4-core host; a host whose network blocks a source host (github.com for libavif) sets `PINFRAME_SOURCES=DIR` to unpacked sources; see `docs/rust.md`, "Build and install".
+- The build has no C libraries and needs no network: AVIF decodes through ImageIO on macOS (#33) and is refused elsewhere.
 - Linux hosts: HEIC and JPEG XL inputs are refused there (ImageIO is macOS-only), so cards that need them run on the Mac. Everything else, `check.sh` included, runs on both.
 - The public mockups (https://mox.xcc.es/pinframe/) serve the main checkout, so they update only after a merge.
 
