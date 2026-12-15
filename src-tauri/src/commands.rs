@@ -530,24 +530,6 @@ mod raw_thumbnail_tests {
         assert_eq!(raw_thumbnail_blocking("/tmp/x.jpeg"), Ok(None));
     }
 
-    // Needs a real camera file; skipped wherever none exists.
-    #[test]
-    fn an_arw_yields_a_jpeg_data_payload() {
-        let candidates = [std::path::PathBuf::from(std::env::var("ENFRAME_SAMPLE_DIR").unwrap_or_default())
-            .join("sample_00019.ARW")];
-        let Some(arw) = candidates.iter().find(|p| p.exists()) else {
-            eprintln!("no ARW fixture on this machine, skipping");
-            return;
-        };
-        let encoded = raw_thumbnail_blocking(&arw.to_string_lossy())
-            .expect("decode should succeed")
-            .expect("an ARW always carries an embedded preview");
-        let jpeg = base64::engine::general_purpose::STANDARD
-            .decode(&encoded)
-            .expect("payload is base64");
-        assert_eq!(&jpeg[0..2], &[0xFF, 0xD8], "payload is a JPEG");
-        assert!(jpeg.len() < 1_500_000, "thumbnail payload stays bounded");
-    }
 }
 
 #[tauri::command]

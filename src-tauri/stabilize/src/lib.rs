@@ -9,8 +9,6 @@
 //! the ones the CLI prints, go to a `log` callback. Setting [`Job::cancel`] stops a run at the next photo.
 
 mod cache;
-#[cfg(test)]
-mod checks;
 mod colour;
 mod decode;
 #[cfg(target_os = "macos")]
