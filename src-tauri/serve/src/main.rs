@@ -23,7 +23,6 @@ use tower_http::set_header::SetResponseHeader;
 
 const DEFAULT_PORT: u16 = 5911;
 const MAX_BODY: usize = 512 * 1024 * 1024;
-const DETECT_MAX_BODY: usize = 32 * 1024 * 1024;
 const MAX_ENTRIES: usize = 5_000;
 
 // ponytail: one connection behind a mutex — a single browser client serialises fine.
@@ -160,8 +159,7 @@ fn encode<T: Serialize>(result: Result<T, String>) -> Result<Value, String> {
 
 fn dispatch(command: &str, body: Value) -> Result<Value, String> {
     use app_lib::commands::{
-        crop_and_export, detect_faces_blocking, get_screenshot_mode, raw_thumbnail_blocking,
-        save_image,
+        crop_and_export, get_screenshot_mode, raw_thumbnail_blocking, save_image,
     };
     use app_lib::{inbox, lightroom};
 
@@ -170,10 +168,6 @@ fn dispatch(command: &str, body: Value) -> Result<Value, String> {
         "raw_thumbnail" => {
             let a: PathArg = args(body)?;
             encode(raw_thumbnail_blocking(&a.path))
-        }
-        "detect_faces" => {
-            let a: PathArg = args(body)?;
-            encode(detect_faces_blocking(&a.path))
         }
         "save_image" => {
             let a: SaveImageArgs = args(body)?;
@@ -269,7 +263,6 @@ fn confine_command(roots: &Roots, command: &str, body: &mut Value) -> ApiResult<
         "crop_and_export" => confine(roots, body, "sourcePath", Access::Read)?,
         "scan_inbox" => confine(roots, body, "directory", Access::Read)?,
         "raw_thumbnail" => confine(roots, body, "path", Access::Read)?,
-        "detect_faces" => confine(roots, body, "path", Access::Read)?,
         // The Lightroom commands take ids and queries, and read the library through
         // a root that has to be allowlisted for them to work at all.
         _ => {}
@@ -439,14 +432,6 @@ async fn upload(
     })
     .await
     .map(Json)
-}
-
-// A photo opened in a browser tab has pixels but no path here. The tab sends the image
-// it shows, already oriented and downscaled, and nothing is written to disk.
-async fn detect_faces_bytes(body: Bytes) -> ApiResult<Json<Value>> {
-    blocking(move || encode(app_lib::commands::detect_faces_in_bytes(body.to_vec())))
-        .await
-        .map(Json)
 }
 
 // A read that never returns leaves the browser tab spinning forever, which is how a
@@ -681,10 +666,6 @@ fn router(state: AppState, web: &FsPath) -> Router {
         .route("/api/stat", get(stat))
         .route("/api/ls", get(ls))
         .route("/api/upload", post(upload))
-        .route(
-            "/api/detect_faces_bytes",
-            post(detect_faces_bytes).layer(DefaultBodyLimit::max(DETECT_MAX_BODY)),
-        )
         .route("/api/stabilize/track", post(stabilize::track))
         .route("/api/stabilize/export", post(stabilize::export))
         .route("/api/stabilize/reveal", post(stabilize::reveal))

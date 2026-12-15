@@ -266,26 +266,6 @@ export class FramerSession {
 		}
 	}
 
-	async addPoints(points: Omit<FocalPoint, 'id'>[]): Promise<number[]> {
-		if (points.length === 0) return [];
-		try {
-			const ids = [];
-			for (const point of points) ids.push(await this.#insertPoint(point));
-			this.selectedFrameId = null;
-			this.pointSelection = new Set(ids);
-			this.selectedPointId = ids.at(-1) ?? null;
-			this.#pointAnchor = this.selectedPointId;
-			this.#emit();
-			await this.recomputeAutoFrames();
-			this.#capture();
-			return ids;
-		} catch (error) {
-			console.error('Failed to add focal points:', error);
-			this.#onerror?.('Failed to add focal points');
-			return [];
-		}
-	}
-
 	async deleteFrame(frameId: number) {
 		return this.deleteFrames([frameId]);
 	}

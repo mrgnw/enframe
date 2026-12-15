@@ -221,28 +221,22 @@ describe('deleting points', () => {
 	});
 });
 
-describe('adding face points', () => {
-	test('adds a batch and selects every new point', async () => {
+describe('adding manual points', () => {
+	test('adds a point at the requested position and selects it', async () => {
 		const s = session(0, 0);
-		const added = await s.addPoints([
-			{ frame_id: undefined, x: 0.2, y: 0.3, label: 'Face 1', required: true },
-			{ frame_id: undefined, x: 0.7, y: 0.6, label: 'Face 2', required: false }
-		]);
+		const id = await s.addPoint(0.2, 0.3);
 
-		expect(added).toHaveLength(2);
-		expect(s.focalPoints.map((point) => point.label)).toEqual(['Face 1', 'Face 2']);
-		expect(ids(s.pointSelection)).toEqual(added.sort((a, b) => a - b));
+		expect(s.focalPoints).toHaveLength(1);
+		expect(s.focalPoints[0]).toMatchObject({ x: 0.2, y: 0.3, required: true });
+		expect(s.focalPoints[0].id).toBe(id);
 	});
 
-	test('undoes the full batch in one step', async () => {
+	test('undoes a point in one step', async () => {
 		const initial = doc([], []);
 		const s = new FramerSession({ doc: initial, store: new MemoryStore(initial) });
 		await s.start();
 
-		await s.addPoints([
-			{ frame_id: undefined, x: 0.2, y: 0.3, label: 'Face 1', required: true },
-			{ frame_id: undefined, x: 0.7, y: 0.6, label: 'Face 2', required: false }
-		]);
+		await s.addPoint(0.7, 0.6);
 		await s.undo();
 
 		expect(s.focalPoints).toEqual([]);
