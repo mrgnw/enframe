@@ -33,7 +33,7 @@ export the set. The desktop app works with local files and needs no account.
   without writing to that library. Desktop decoding includes camera RAW and JPEG XL.
 - **Work from the keyboard.** Undo and redo, generate versions with A, toggle previews with V,
   and open the command palette with ⌘K on macOS.
-- **Go further.** Suggest focal points with local face detection, create carved versions in
+- **Go further.** Create carved versions in
   the library, or [stabilize a photo series](docs/stabilize/README.md) around a shared feature.
 
 ## Quick start (macOS)
@@ -146,8 +146,6 @@ Enframe's own code is licensed under [MIT](LICENSE). Dependencies retain their o
 - [Tauri](https://github.com/tauri-apps/tauri): MIT or Apache-2.0, desktop shell.
 - [Svelte](https://github.com/sveltejs/svelte): MIT, interface.
 - [rawler](https://github.com/dnglab/dnglab/tree/main/rawler): LGPL-2.1, desktop and serve RAW decoding.
-- [YuNet face detection](src-tauri/faces/NOTICE): MIT model and vendored detector;
-  see the notice for upstream attribution and training-dataset terms.
 - [libraw-wasm](https://github.com/ybouane/LibRaw-Wasm): ISC wrapper for the web build's RAW decoder.
   Its embedded [LibRaw](https://www.libraw.org/) is offered under LGPL-2.1 or CDDL-1.0;
   Enframe elects LGPL-2.1.

@@ -1,5 +1,5 @@
 [workspace]
-members = ["serve", "stabilize", "faces"]
+members = ["serve", "stabilize"]
 exclude = ["vendor"]
 
 [package]
@@ -28,8 +28,6 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 rmp-serde = "1"
 rmpv = { version = "1", features = ["with-serde"] }
 rawler = "0.7"
-faces = { path = "faces" }
-sha2 = "0.10"
 
 [features]
 default = [ "custom-protocol" ]

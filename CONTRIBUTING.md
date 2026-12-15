@@ -28,8 +28,6 @@ bun run sidecar
 cargo test --release --manifest-path src-tauri/Cargo.toml --lib
 ```
 
-Use release mode for the library suite: it includes a face-detection timing check.
-
 See the [Stabilize guide](docs/stabilize/README.md) before working on tracking or clip export.
 
 ## Branch and pull request flow

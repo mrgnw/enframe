@@ -1,7 +1,6 @@
 <script lang="ts">
 import { onMount } from 'svelte';
 import { toast } from 'svelte-sonner';
-import { detectFacesInImage, invoke } from '$lib/bridge';
 import CommandBar from '$lib/components/CommandBar.svelte';
 import CursorProgress from '$lib/components/CursorProgress.svelte';
 import FloatingToolbar from '$lib/components/FloatingToolbar.svelte';
@@ -27,7 +26,6 @@ interface Props {
 	onsetoutputdir?: () => void;
 	onsetformat?: (format: ExportFormat) => void;
 	oncarve?: () => void;
-	imagePath?: string;
 }
 
 let {
@@ -41,8 +39,7 @@ let {
 	onexport,
 	onsetoutputdir,
 	onsetformat,
-	oncarve,
-	imagePath
+	oncarve
 }: Props = $props();
 
 // svelte-ignore state_referenced_locally
@@ -76,7 +73,6 @@ let saving = $state(false);
 let saveProgress = $state(0);
 let saveTotal = $state(0);
 let exporting = $state(false);
-let detectingFaces = $state(false);
 let exportProgress = $state(0);
 let exportTotal = $state(0);
 
@@ -152,49 +148,6 @@ function handlePointerMove(event: PointerEvent) {
 async function addFrame() {
 	await session.addFrame();
 	panelExpanded = true;
-}
-
-type DetectedFace = {
-	x: number;
-	y: number;
-	x0: number;
-	y0: number;
-	x1: number;
-	y1: number;
-	score: number;
-	required: boolean;
-};
-
-async function detectFaces() {
-	detectingFaces = true;
-	try {
-		const faces = imagePath
-			? await invoke<DetectedFace[]>('detect_faces', { path: imagePath })
-			: await detectFacesInImage<DetectedFace[]>(imageSrc);
-		const added = await session.addPoints(
-			faces
-				.filter(
-					(face) =>
-						!session.focalPoints.some(
-							(point) => point.x >= face.x0 && point.x <= face.x1 && point.y >= face.y0 && point.y <= face.y1
-						)
-				)
-				.map((face, index) => ({
-					frame_id: undefined,
-					x: face.x,
-					y: face.y,
-					label: `Face ${index + 1}`,
-					required: face.required
-				}))
-		);
-		if (added.length === 0) toast.info(faces.length === 0 ? 'No faces found' : 'Faces are already focal points');
-		else toast.success(`${added.length} face${added.length === 1 ? '' : 's'} found`);
-	} catch (error) {
-		console.error('Face detection failed:', error);
-		toast.error('Face detection failed');
-	} finally {
-		detectingFaces = false;
-	}
 }
 
 async function generateVersions(slugs: string[]) {
@@ -419,8 +372,6 @@ function handleKeyDown(event: KeyboardEvent) {
 		onredo={() => session.redo()}
 		onaddframe={addFrame}
 		onaddpoint={() => session.addPoint()}
-		ondetectfaces={detectFaces}
-		detectingFaces={detectingFaces}
 		ongenerate={() => (generateOpen = true)}
 		{oncarve}
 		onsave={save}
@@ -456,7 +407,6 @@ function handleKeyDown(event: KeyboardEvent) {
 <CommandBar
 	onaddframe={addFrame}
 	onaddpoint={() => session.addPoint()}
-		ondetectfaces={detectFaces}
 	ongenerate={() => (generateOpen = true)}
 	onsave={save}
 	onexport={runExport}
