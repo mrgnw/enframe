@@ -84,6 +84,41 @@ Open http://localhost:5918. It edits one image at a time and exports through the
 The library, Lightroom integration, and Stabilize require the desktop or serve backend.
 See [running modes](docs/running.md) for the headless server, static web build, and deployment notes.
 
+## Run and test offline
+
+Nothing here needs the internet, a GPU, Docker or sound, and no model or codec is downloaded. Install dependencies once while online: `bun install --frozen-lockfile` fills `node_modules`, and `cargo fetch --locked --manifest-path src-tauri/Cargo.toml` fills the Cargo registry. Neither is vendored in the repository, so an offline machine needs those two caches in place. After that, every command below runs offline.
+
+Generate the sample images (a landscape and an eight-frame series, all synthetic), build, and open the app in a browser at http://127.0.0.1:5911:
+
+```sh
+bun run samples
+bun run sveltekit:build
+bun run sidecar
+bun run serve
+```
+
+Drop `samples/landscape.png` on the start screen, click the subject to place a focal point, then choose **Versions**. Stabilize opens from the command bar; pick `samples/series`.
+
+Run the tests:
+
+```sh
+bun run test
+bun run check
+cargo test --offline --locked --workspace --release --manifest-path src-tauri/Cargo.toml
+```
+
+The browser tests also need a Chromium that Playwright can launch; point `ENFRAME_E2E_CHROMIUM` at one:
+
+```sh
+export ENFRAME_E2E_CHROMIUM=
+```
+
+```sh
+bun run test:e2e
+```
+
+On macOS, AVIF, HEIC and JPEG XL photos decode through the system. Elsewhere only JPEG and PNG are accepted.
+
 ## How it works
 
 1. Open a photo directly, from a folder, or from a local Lightroom library.
