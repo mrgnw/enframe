@@ -6,11 +6,6 @@ use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
 use std::sync::OnceLock;
-
-// AVIF decodes through ImageIO on macOS, so the macOS build has no C; elsewhere through libavif.
-#[cfg(not(target_os = "macos"))]
-use crate::avif;
-#[cfg(target_os = "macos")]
 use crate::imageio as avif;
 
 const PNG_SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -34,9 +29,9 @@ pub fn memory_cost(path: &Path) -> Result<(usize, usize), String> {
 		Format::Heic => (8, 11),
 		Format::Jxl => (10, 14),
 		// AVIF through ImageIO measured 12/16 B/px at 12 MP (over the planner's fixed costs), more than its
-		// 8/10 at 48 MP; libavif, off macOS, fits within JPEG's 6/11.
-		Format::Avif if cfg!(target_os = "macos") => (12, 16),
-		Format::Avif | Format::Jpeg => (6, 11),
+		// 8/10 at 48 MP.
+		Format::Avif => (12, 16),
+		Format::Jpeg => (6, 11),
 	})
 }
 
@@ -70,8 +65,12 @@ fn format(path: &Path) -> Result<Format, String> {
 	let count = File::open(path).map_err(|e| e.to_string())?.read(&mut bytes).map_err(|e| e.to_string())?;
 	let format = format_from_magic(&bytes[..count])
 		.ok_or_else(|| "unsupported format (supported: AVIF, HEIC, JPEG XL, JPEG, PNG)".to_string())?;
-	if !cfg!(target_os = "macos") && matches!(format, Format::Heic | Format::Jxl) {
-		let name = if format == Format::Heic { "HEIC" } else { "JPEG XL" };
+	if !cfg!(target_os = "macos") && matches!(format, Format::Avif | Format::Heic | Format::Jxl) {
+		let name = match format {
+			Format::Avif => "AVIF",
+			Format::Heic => "HEIC",
+			_ => "JPEG XL",
+		};
 		return Err(format!("{name} input needs macOS (ImageIO); not supported on this platform yet"));
 	}
 	Ok(format)

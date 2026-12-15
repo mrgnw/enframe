@@ -13,11 +13,7 @@ Build the Rust CLI, `stabilize`, from the enframe root:
 cargo build --release --manifest-path src-tauri/Cargo.toml -p stabilize
 ```
 
-On macOS this needs only Rust stable; AVIF, HEIC and JPEG XL decode through ImageIO, and a clean build takes about 5 s. On Linux, AVIF decodes through libavif and dav1d, which the build downloads and links in statically; that needs cmake, meson and ninja, libclang for bindgen, nasm on x86, and network access on the first build:
-
-```sh
-sudo apt install cmake meson ninja-build nasm libclang-dev
-```
+Needs only Rust stable and no network. On macOS, AVIF, HEIC and JPEG XL decode through ImageIO. Elsewhere only JPEG and PNG inputs are accepted: AVIF, HEIC and JPEG XL are refused, because no codec library is built or downloaded.
 
 See [docs/rust.md](rust.md) for the full build notes and the licences that come with distributing it.
 

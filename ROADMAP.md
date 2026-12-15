@@ -72,8 +72,8 @@ Tauri v2 + SvelteKit with Svelte 5, with Lightroom catalog integration.
   folder. The full list and its history is in [docs/stabilize/PLAN.md](docs/stabilize/PLAN.md)
 - `.mp4` clips without ffmpeg: filmcraft's pure-Rust H.264 encoder and MP4 muxer,
   vendored
-- No C build on macOS: AVIF photos decode through ImageIO; Linux keeps libavif; no
-  animated `.avif` clip
+- No C build: AVIF photos decode through ImageIO on macOS; elsewhere AVIF input is refused;
+  no animated `.avif` clip
 
 ### Framing
 - Suggest focal points from detected faces: lightcraft's pure-Rust YuNet, vendored,
