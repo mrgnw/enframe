@@ -9,7 +9,7 @@ Set focal points once. Export one photo to every aspect ratio you need.
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?style=flat&logo=svelte)](https://svelte.dev/)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-555?style=flat)](#quick-start-macos)
 
-![Enframe with a mountain landscape, a focal point, overlapping crop frames, and a mobile preview](docs/media/hero.png)
+![Enframe with a generated landscape, a manual focal point and five generated crop frames](docs/media/hero.png)
 
 For photographers and designers preparing the same photo for a website, a phone wallpaper,
 or social posts. Mark what matters, generate destination crops, adjust the framing, and
@@ -92,7 +92,7 @@ See [running modes](docs/running.md) for the headless server, static web build, 
 4. Adjust frames and compare the previews.
 5. Export all or selected crops plus their sidecar; reopen the image with that sidecar to resume.
 
-![Five destination crops of the same mountain landscape in the main preview](docs/media/previews.png)
+![Five destination crops of the generated landscape in the preview panel](docs/media/previews.png)
 
 The interface uses Svelte 5 and SvelteKit; Tauri 2 and Rust provide the desktop shell,
 image processing, and a SQLite-backed library. Crop coordinates are normalized to the source image.
