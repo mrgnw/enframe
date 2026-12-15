@@ -830,7 +830,7 @@ mod tests {
     #[test]
     fn no_people_landscape_has_no_faces() {
         let landscape = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../images/20230713-DJI_0392-Enhanced-NR.jxl")
+            .join("testdata/orientation-1.jpg")
             .to_string_lossy()
             .into_owned();
         assert!(

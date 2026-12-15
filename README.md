@@ -36,16 +36,6 @@ export the set. The desktop app works with local files and needs no account.
 - **Go further.** Suggest focal points with local face detection, create carved versions in
   the library, or [stabilize a photo series](docs/stabilize/README.md) around a shared feature.
 
-<details>
-<summary>Watch the marking → generation → export flow (12 seconds)</summary>
-
-![Real browser framer: mark a mountain, generate five destination crops, preview them, and export JPG files](docs/media/mark-and-export.gif)
-
-</details>
-
-The screenshots and recording show the real browser framer with a metadata-stripped landscape
-from the repository. The desktop app uses the same framer with a native file picker and Rust exporter.
-
 ## Quick start (macOS)
 
 There are no packaged releases yet. Build from source with [Git](https://git-scm.com/),

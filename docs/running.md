@@ -5,7 +5,7 @@
 | | What you get | Backend |
 |-|-|-|
 | Desktop app | Library, Lightroom import, watch folder, framer | SQLite via local sidecar |
-| Headless serve | The same UI in a browser, behind a tunnel | SQLite over HTTP |
+| Headless serve | The same UI in a browser, served from this machine | SQLite over HTTP |
 | Static web build | The standalone framer only, one image at a time | none |
 
 All three come out of this one repo. `/` is the framer itself everywhere, with the images
@@ -161,30 +161,6 @@ and `frames` inside a write root. One run per folder: a newer request cancels th
 flight, which answers 409 (an export already streaming ends with `error`
 `{superseded: true}` instead), so the newest mark is the only one that gets a result.
 
-### On a Linux host
-
-`pitchfork.toml` and the Full Disk Access note above are macOS concerns. On a headless
-Linux server, `deploy/enframe-serve.service` runs the same binary under systemd:
-
-```sh
-sudo cp deploy/enframe-serve.service /etc/systemd/system/
-```
-
-```sh
-sudo systemctl enable --now enframe-serve
-```
-
-Build the binary with the sidecar script rather than cargo directly. The app crate's
-build script refuses to run until both the staged sidecar binary and a `build/` directory
-exist, and the error it gives for the second one names `frontendDist`, which is a long way
-from the cause.
-
-That unit leaves the server on `127.0.0.1` and puts TLS and the address gate in front of
-it instead — `deploy/Caddyfile.example` is that half, terminating HTTPS on a DNS-01
-certificate and answering 403 to anything outside the tailnet range, the host's own public
-interface included. Serve still has no authentication of its own; this only decides who
-reaches the port.
-
 ## Static web build
 
 No server, no database, nothing to tunnel. `/` opens one image, you frame it in memory,
@@ -205,18 +181,4 @@ bun run build:web
 ```
 
 The site lands in `build-web/`, separate from `build/` so it never shadows what
-the serve command hands out. Check the config without publishing:
-
-```sh
-wrangler deploy --dry-run
-```
-
-Deploying needs a Cloudflare account you have already logged into (sign in first):
-
-```sh
-bun run deploy:web
-```
-
-Wrangler prints the workers.dev address after publishing. For a custom hostname, open
-Workers & Pages → enframe → Settings → Domains & Routes in the Cloudflare dashboard.
-Cloudflare creates the DNS record when the zone is already on your account.
+the serve command hands out.
