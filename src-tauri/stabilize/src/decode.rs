@@ -1,17 +1,12 @@
 //! Photo input decoding. Dispatches by file signatures so renamed photos still work.
 
 use crate::colour::{self, Profile};
+use crate::imageio as avif;
 use crate::pixels::{Image, orient};
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
 use std::sync::OnceLock;
-
-// AVIF decodes through ImageIO on macOS, so the macOS build has no C; elsewhere through libavif.
-#[cfg(not(target_os = "macos"))]
-use crate::avif;
-#[cfg(target_os = "macos")]
-use crate::imageio as avif;
 
 const PNG_SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -34,9 +29,9 @@ pub fn memory_cost(path: &Path) -> Result<(usize, usize), String> {
 		Format::Heic => (8, 11),
 		Format::Jxl => (10, 14),
 		// AVIF through ImageIO measured 12/16 B/px at 12 MP (over the planner's fixed costs), more than its
-		// 8/10 at 48 MP; libavif, off macOS, fits within JPEG's 6/11.
-		Format::Avif if cfg!(target_os = "macos") => (12, 16),
-		Format::Avif | Format::Jpeg => (6, 11),
+		// 8/10 at 48 MP.
+		Format::Avif => (12, 16),
+		Format::Jpeg => (6, 11),
 	})
 }
 
@@ -70,8 +65,12 @@ fn format(path: &Path) -> Result<Format, String> {
 	let count = File::open(path).map_err(|e| e.to_string())?.read(&mut bytes).map_err(|e| e.to_string())?;
 	let format = format_from_magic(&bytes[..count])
 		.ok_or_else(|| "unsupported format (supported: AVIF, HEIC, JPEG XL, JPEG, PNG)".to_string())?;
-	if !cfg!(target_os = "macos") && matches!(format, Format::Heic | Format::Jxl) {
-		let name = if format == Format::Heic { "HEIC" } else { "JPEG XL" };
+	if !cfg!(target_os = "macos") && matches!(format, Format::Avif | Format::Heic | Format::Jxl) {
+		let name = match format {
+			Format::Avif => "AVIF",
+			Format::Heic => "HEIC",
+			_ => "JPEG XL",
+		};
 		return Err(format!("{name} input needs macOS (ImageIO); not supported on this platform yet"));
 	}
 	Ok(format)
@@ -420,73 +419,6 @@ mod tests {
 	}
 
 	#[test]
-	#[ignore]
-	fn compare_decodes() {
-		let a = decode(Path::new(&std::env::var("COMPARE_A").unwrap())).unwrap();
-		let b = decode(Path::new(&std::env::var("COMPARE_B").unwrap())).unwrap();
-		assert_eq!((a.width, a.height), (b.width, b.height));
-		let mut sum = [0u64; 3];
-		let mut max = 0u8;
-		let mut square = 0u64;
-		for (i, (left, right)) in a.pixels.iter().zip(&b.pixels).enumerate() {
-			let d = left.abs_diff(*right);
-			sum[i % 3] += u64::from(d);
-			max = max.max(d);
-			square += u64::from(d) * u64::from(d);
-		}
-		let n = (a.pixels.len() / 3) as f64;
-		let mse = square as f64 / a.pixels.len() as f64;
-		println!(
-			"mean {:?}, max {max}, PSNR {:.2} dB",
-			sum.map(|v| v as f64 / n),
-			10.0 * (255.0 * 255.0 / mse).log10()
-		);
-	}
-
-	#[test]
-	#[ignore]
-	fn decode_bench() {
-		let dir = std::env::var("BENCH_DIR").unwrap();
-		let mut paths: Vec<_> = std::fs::read_dir(dir)
-			.unwrap()
-			.flatten()
-			.map(|entry| entry.path())
-			.filter(|path| path.is_file() && !path.file_name().unwrap().to_string_lossy().starts_with('.'))
-			.collect();
-		paths.sort();
-		paths.truncate(10);
-		let mut wall = vec![];
-		let mut cpu = vec![];
-		for _ in 0..std::env::var("BENCH_ROUNDS").map_or(5, |v| v.parse().unwrap()) {
-			let mut before: libc::rusage = unsafe { std::mem::zeroed() };
-			unsafe { libc::getrusage(libc::RUSAGE_SELF, &raw mut before) };
-			let start = std::time::Instant::now();
-			for path in &paths {
-				std::hint::black_box(decode(path).unwrap());
-			}
-			wall.push(start.elapsed().as_secs_f64() / paths.len() as f64);
-			let mut after = before;
-			unsafe { libc::getrusage(libc::RUSAGE_SELF, &raw mut after) };
-			let seconds = |v: libc::timeval| v.tv_sec as f64 + v.tv_usec as f64 / 1e6;
-			cpu.push(
-				(seconds(after.ru_utime) + seconds(after.ru_stime)
-					- seconds(before.ru_utime)
-					- seconds(before.ru_stime))
-					/ paths.len() as f64,
-			);
-		}
-		wall.sort_by(f64::total_cmp);
-		cpu.sort_by(f64::total_cmp);
-		println!(
-			"decode_bench: wall fastest {:.4}, median {:.4}; CPU fastest {:.4}, median {:.4} s/photo",
-			wall[0],
-			wall[wall.len() / 2],
-			cpu[0],
-			cpu[cpu.len() / 2]
-		);
-	}
-
-	#[test]
 	fn jpeg_orientations_match_pillow_exif_transpose() {
 		// A 3x2, quality-100 JPEG and Pillow's `exif_transpose` RGB output, both dumped by
 		// `uv run out/make_image_inputs.py`. Keeping the fixture here makes `cargo test` standalone.
@@ -533,29 +465,6 @@ mod tests {
 			let image = decode(&path).unwrap();
 			assert_eq!(image.pixels, hex(expected), "orientation {orientation}");
 			std::fs::remove_file(path).unwrap();
-		}
-	}
-
-	/// A JXL re-encoded from a train clouds AVIF (JXL_PATH, e.g. via `sips`/`cjxl`) reports the same
-	/// `FocalLengthIn35mmFilm` as the AVIF (AVIF_PATH) it came from, read through ImageIO.
-	#[test]
-	#[ignore]
-	fn jxl_focal_35mm_matches_avif() {
-		let avif = exif(Path::new(&std::env::var("AVIF_PATH").unwrap())).unwrap();
-		let jxl = exif(Path::new(&std::env::var("JXL_PATH").unwrap())).unwrap();
-		assert!(avif.focal_35mm.is_some(), "AVIF fixture has no focal length");
-		assert_eq!(jxl.focal_35mm, avif.focal_35mm);
-	}
-
-	#[test]
-	#[ignore]
-	fn zune_jpeg_difference_from_pillow() {
-		for name in ["IMG_4667", "IMG_4669", "IMG_4670"] {
-			let image =
-				decode(Path::new("../out/train-clouds-jpeg").join(format!("{name}.jpeg")).as_path()).unwrap();
-			let pillow = std::fs::read(format!("../out/jpeg-rgb/{name}.raw")).unwrap();
-			let worst = image.pixels.iter().zip(pillow).map(|(a, b)| a.abs_diff(b)).max().unwrap();
-			println!("{name}: zune-jpeg vs Pillow maximum RGB difference {worst}");
 		}
 	}
 

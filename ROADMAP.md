@@ -69,15 +69,11 @@ Tauri v2 + SvelteKit with Svelte 5, with Lightroom catalog integration.
   points; `--skip` hides a photo's feature and a soft mark places a photo without
   tracking from it; colour keeps the photos' Display P3 or sRGB values; a document
   holds named features, one run each; serve calls the crate in-process, one run per
-  folder. The full list and its history is in [docs/stabilize/PLAN.md](docs/stabilize/PLAN.md)
+  folder.
 - `.mp4` clips without ffmpeg: filmcraft's pure-Rust H.264 encoder and MP4 muxer,
   vendored
-- No C build on macOS: AVIF photos decode through ImageIO; Linux keeps libavif; no
-  animated `.avif` clip
-
-### Framing
-- Suggest focal points from detected faces: lightcraft's pure-Rust YuNet, vendored,
-  model bundled
+- No C build: AVIF photos decode through ImageIO on macOS; elsewhere AVIF input is refused;
+  no animated `.avif` clip
 
 ---
 
@@ -119,9 +115,6 @@ and never links or modifies its code (AGPL-3.0). Details: [docs/rapidraw.md](doc
 ---
 
 ## 💡 Suggestions
-
-### Smarter framing
-- Saliency detection to seed focal points where there are no faces (faces: done)
 
 ### Photo library sources
 - **Lightcraft library as a source** (not scheduled; looked at 2026-10-11).

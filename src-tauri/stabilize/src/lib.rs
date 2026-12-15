@@ -8,13 +8,7 @@
 //! is the message the CLI prints after `stabilize: `, naming its flags (`--at`, `--pad`). Progress lines,
 //! the ones the CLI prints, go to a `log` callback. Setting [`Job::cancel`] stops a run at the next photo.
 
-#[cfg(not(target_os = "macos"))]
-mod avif;
-#[cfg(not(target_os = "macos"))]
-mod avif_sys;
 mod cache;
-#[cfg(test)]
-mod checks;
 mod colour;
 mod decode;
 #[cfg(target_os = "macos")]

@@ -1,22 +1,23 @@
 // The browser tests: `bun run test:e2e` (builds the web app first). Playwright starts serve itself, on a
-// port and database of its own, rooted on a throwaway copy of the train clouds sample (samples/, a local link), so the real
-// samples are never written. Screenshots go to captures/stabilize/ (gitignored).
-import { cpSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
+// port and database of its own, rooted on a throwaway folder of generated sample images (see
+// scripts/make-samples.mjs), so no real photo is read or written. Screenshots go to captures/ (gitignored).
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-const SAMPLES = process.env.ENFRAME_E2E_SAMPLES ?? join('samples', 'train clouds');
 const port = Number(process.env.ENFRAME_E2E_PORT ?? 17591);
 const baseURL = `http://127.0.0.1:${port}`;
 
 // Workers load this file again: the runner's work folder is passed down through the environment.
-process.env.ENFRAME_E2E_WORK ??= mkdtempSync(join(tmpdir(), 'enframe-e2e-'));
+if (!process.env.ENFRAME_E2E_WORK) {
+	process.env.ENFRAME_E2E_WORK = mkdtempSync(join(tmpdir(), 'enframe-e2e-'));
+	execFileSync('node', ['scripts/make-samples.mjs', process.env.ENFRAME_E2E_WORK]);
+}
 const work = process.env.ENFRAME_E2E_WORK;
-const folder = join(work, 'train clouds');
-if (!existsSync(folder)) cpSync(SAMPLES, folder, { recursive: true });
 mkdirSync(join(work, 'inbox'), { recursive: true });
-process.env.ENFRAME_E2E_FOLDER = folder;
+process.env.ENFRAME_E2E_FOLDER = join(work, 'series');
 
 export default defineConfig({
 	testDir: 'e2e',
@@ -32,7 +33,17 @@ export default defineConfig({
 		actionTimeout: 20_000,
 		viewport: { width: 1280, height: 800 }
 	},
-	projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+	projects: [
+		{
+			name: 'chromium',
+			use: {
+				browserName: 'chromium',
+				launchOptions: {
+					executablePath: process.env.ENFRAME_E2E_CHROMIUM || undefined
+				}
+			}
+		}
+	],
 	webServer: {
 		command: [
 			'bun run serve',

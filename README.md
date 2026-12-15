@@ -9,7 +9,7 @@ Set focal points once. Export one photo to every aspect ratio you need.
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?style=flat&logo=svelte)](https://svelte.dev/)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-555?style=flat)](#quick-start-macos)
 
-![Enframe with a mountain landscape, a focal point, overlapping crop frames, and a mobile preview](docs/media/hero.png)
+![Enframe with a generated landscape, a manual focal point and five generated crop frames](docs/media/hero.png)
 
 For photographers and designers preparing the same photo for a website, a phone wallpaper,
 or social posts. Mark what matters, generate destination crops, adjust the framing, and
@@ -33,18 +33,8 @@ export the set. The desktop app works with local files and needs no account.
   without writing to that library. Desktop decoding includes camera RAW and JPEG XL.
 - **Work from the keyboard.** Undo and redo, generate versions with A, toggle previews with V,
   and open the command palette with ⌘K on macOS.
-- **Go further.** Suggest focal points with local face detection, create carved versions in
+- **Go further.** Create carved versions in
   the library, or [stabilize a photo series](docs/stabilize/README.md) around a shared feature.
-
-<details>
-<summary>Watch the marking → generation → export flow (12 seconds)</summary>
-
-![Real browser framer: mark a mountain, generate five destination crops, preview them, and export JPG files](docs/media/mark-and-export.gif)
-
-</details>
-
-The screenshots and recording show the real browser framer with a metadata-stripped landscape
-from the repository. The desktop app uses the same framer with a native file picker and Rust exporter.
 
 ## Quick start (macOS)
 
@@ -94,6 +84,41 @@ Open http://localhost:5918. It edits one image at a time and exports through the
 The library, Lightroom integration, and Stabilize require the desktop or serve backend.
 See [running modes](docs/running.md) for the headless server, static web build, and deployment notes.
 
+## Run and test offline
+
+Nothing here needs the internet, a GPU, Docker or sound, and no model or codec is downloaded. Install dependencies once while online: `bun install --frozen-lockfile` fills `node_modules`, and `cargo fetch --locked --manifest-path src-tauri/Cargo.toml` fills the Cargo registry. Neither is vendored in the repository, so an offline machine needs those two caches in place. After that, every command below runs offline.
+
+Generate the sample images (a landscape and an eight-frame series, all synthetic), build, and open the app in a browser at http://127.0.0.1:5911:
+
+```sh
+bun run samples
+bun run sveltekit:build
+bun run sidecar
+bun run serve
+```
+
+Drop `samples/landscape.png` on the start screen, click the subject to place a focal point, then choose **Versions**. Stabilize opens from the command bar; pick `samples/series`.
+
+Run the tests:
+
+```sh
+bun run test
+bun run check
+cargo test --offline --locked --workspace --release --manifest-path src-tauri/Cargo.toml
+```
+
+The browser tests also need a Chromium that Playwright can launch; point `ENFRAME_E2E_CHROMIUM` at one:
+
+```sh
+export ENFRAME_E2E_CHROMIUM=
+```
+
+```sh
+bun run test:e2e
+```
+
+On macOS, AVIF, HEIC and JPEG XL photos decode through the system. Elsewhere only JPEG and PNG are accepted.
+
 ## How it works
 
 1. Open a photo directly, from a folder, or from a local Lightroom library.
@@ -102,7 +127,7 @@ See [running modes](docs/running.md) for the headless server, static web build, 
 4. Adjust frames and compare the previews.
 5. Export all or selected crops plus their sidecar; reopen the image with that sidecar to resume.
 
-![Five destination crops of the same mountain landscape in the main preview](docs/media/previews.png)
+![Five destination crops of the generated landscape in the preview panel](docs/media/previews.png)
 
 The interface uses Svelte 5 and SvelteKit; Tauri 2 and Rust provide the desktop shell,
 image processing, and a SQLite-backed library. Crop coordinates are normalized to the source image.
@@ -121,8 +146,6 @@ Enframe's own code is licensed under [MIT](LICENSE). Dependencies retain their o
 - [Tauri](https://github.com/tauri-apps/tauri): MIT or Apache-2.0, desktop shell.
 - [Svelte](https://github.com/sveltejs/svelte): MIT, interface.
 - [rawler](https://github.com/dnglab/dnglab/tree/main/rawler): LGPL-2.1, desktop and serve RAW decoding.
-- [YuNet face detection](src-tauri/faces/NOTICE): MIT model and vendored detector;
-  see the notice for upstream attribution and training-dataset terms.
 - [libraw-wasm](https://github.com/ybouane/LibRaw-Wasm): ISC wrapper for the web build's RAW decoder.
   Its embedded [LibRaw](https://www.libraw.org/) is offered under LGPL-2.1 or CDDL-1.0;
   Enframe elects LGPL-2.1.

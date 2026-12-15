@@ -7,22 +7,23 @@ Turn a series of photos into a short clip where one chosen feature, like a cloud
 
 ## Usage
 
+The examples use generated images, so nothing is downloaded. Generate them first:
+
+```sh
+node scripts/make-samples.mjs samples
+```
+
 Build the Rust CLI, `stabilize`, from the enframe root:
 
 ```sh
 cargo build --release --manifest-path src-tauri/Cargo.toml -p stabilize
 ```
 
-On macOS this needs only Rust stable; AVIF, HEIC and JPEG XL decode through ImageIO, and a clean build takes about 5 s. On Linux, AVIF decodes through libavif and dav1d, which the build downloads and links in statically; that needs cmake, meson and ninja, libclang for bindgen, nasm on x86, and network access on the first build:
+Needs only Rust stable and no network. On macOS, AVIF, HEIC and JPEG XL decode through ImageIO. Elsewhere only JPEG and PNG inputs are accepted: AVIF, HEIC and JPEG XL are refused, because no codec library is built or downloaded.
+
 
 ```sh
-sudo apt install cmake meson ninja-build nasm libclang-dev
-```
-
-See [docs/rust.md](rust.md) for the full build notes and the licences that come with distributing it.
-
-```sh
-src-tauri/target/release/stabilize "samples/train clouds"/IMG_479{1,2,3,4,5}.avif --points 675,345/985,345/675,595/985,595 --out out/heart.mp4
+src-tauri/target/release/stabilize samples/series/frame-0{1,2,3,4,5,6,7,8}.png --points 400,280/480,280/400,360/480,360 --out out/series.mp4
 ```
 
 There's no point-drawing window: `--points x,y[/x,y]...` is required, in first-photo pixels, and gives the feature to hold still. A point is `x,y`; mark several with the same feature's spread, joined by `/` (`675,345/985,345/675,595/985,595` above, a cloud's four quarter points). The anchor that stays still in the clip is their mean.
@@ -43,21 +44,9 @@ If a building or trees hide the feature entirely rather than just losing the tra
 
 When the feature is visible but too hazy or half-hidden to place precisely, `--near PHOTO=x,y/x,y...@zoom` soft-marks it instead. The photo is placed at those points and zoom, like `--at`, but tracking carries on from the last tracked or marked photo as if this one were lost, so a rough position never becomes the reference for the photos after it. It takes the same points, zoom and checks as `--at`, and cannot share a photo with `--at` or `--skip`.
 
-```sh
-src-tauri/target/release/stabilize "samples/train clouds"/IMG_{4698,4699,4700,4701,4702,4703,4704,4705}.avif --points 940,637.5/1140,637.5/940,812.5/1140,812.5 --at IMG_4703.avif=846,641.5/1046,641.5/846,816.5/1046,816.5 --out out/turbines.mp4
-```
-
 By default the crop shrinks until every photo fills it. `--pad` lets it overhang photos instead, filled with `black`, `white`, a `#rrggbb` colour, or `transparent`:
 
-```sh
-src-tauri/target/release/stabilize "samples/train clouds"/IMG_47{18,19,20,21,22,23,24,25,26,27,28,29}.avif --points 535,985/805,985/535,1075/805,1075 --pad transparent --out out/portrait.mov
-```
-
 Every photo is scaled so the feature stays the same size, so a photo where the feature is small is magnified and shows only a patch of itself. `--zoom PHOTO=scale` shows that photo at `scale` (relative to the first photo, like a mark's `@zoom`) whatever tracking found; tracking and the estimates for lost photos are unchanged. `--canvas WxH` sets the clip's size in pixels, both even: photos keep their scale and the anchor keeps its place in the frame, so a larger canvas shows more around the feature. A canvas larger than the crop every photo fills needs `--pad`:
-
-```sh
-src-tauri/target/release/stabilize "samples/train clouds"/IMG_47{18,19,20,21,22,23,24,25,26,27,28,29}.avif --points 535,985/805,985/535,1075/805,1075 --zoom IMG_4720.avif=1.5 --canvas 1536x1536 --pad black --out out/canvas.mp4
-```
 
 The extension of `--out` picks the format. The default, `.mp4`, writes H.264 with a built-in encoder, no ffmpeg needed; it has no alpha channel. Through ffmpeg, `.mov` writes ProRes 4444 when transparent (for video editors), and `.webm` writes VP9; transparent padding needs one of these two.
 
@@ -68,8 +57,8 @@ With `--out result.json`, the CLI writes the sidecar only: it tracks and plans r
 SIFT features are cached under `~/Library/Caches/pinframe` on macOS and `~/.cache/pinframe` (or `$XDG_CACHE_HOME/pinframe`) on Linux by default, so a mark-and-retrack loop does not repeat SIFT. Use `--cache DIR` for a project-specific cache or `--no-cache` to bypass it:
 
 ```sh
-src-tauri/target/release/stabilize "samples/train clouds"/IMG_479{1,2,3,4,5}.avif --points 675,345/985,345/675,595/985,595 --out out/track.json
-src-tauri/target/release/stabilize "samples/train clouds"/IMG_479{1,2,3,4,5}.avif --points 675,345/985,345/675,595/985,595 --cache /tmp/stabilize-cache --out out/track.json
+src-tauri/target/release/stabilize samples/series/frame-0{1,2,3,4,5,6,7,8}.png --points 400,280/480,280/400,360/480,360 --out out/track.json
+src-tauri/target/release/stabilize samples/series/frame-0{1,2,3,4,5,6,7,8}.png --points 400,280/480,280/400,360/480,360 --cache /tmp/stabilize-cache --out out/track.json
 ```
 
 Writes the clip and a `.json` beside it: `{"run": ..., "clip": ..., "photos": [...]}`. Each entry in `photos` has the photo's crop rect, normalized to 0–1 like enframe's coordinates. With padding, rects can extend past 0 and 1. Each entry also has the photo's `scale` relative to the first photo and its `source`: `tracked`, `mark` (placed by `--points` or `--at`), `lost` (position estimated from neighbours, the photos to mark next), `soft` (placed by `--near`), or `skipped` (position estimated the same way, for a photo marked `--skip`). `points` lists every point of that photo, `[[x, y], ...]` normalized the same way as the crop rect, in the order given (or carried forward by tracking); the anchor that stays still in the clip is their mean.
@@ -79,16 +68,6 @@ Both files are written under names unique to the run, then renamed into place to
 `--frames DIR` also saves every aligned photo as `DIR/0001.png`, `0002.png`, …, so other tools can take over: re-encode at another speed with `ffmpeg -framerate 8 -i DIR/%04d.png`, stack them in Siril, or preview them in enframe. The directory must hold no PNGs yet.
 
 `--vf` passes ffmpeg filters to a `.mp4`, `.mov` or `.webm` clip (not to `--frames`); a `.mp4` with `--vf` is encoded by ffmpeg. `deflicker` evens exposure jumps between shots, `minterpolate=fps=24:mi_mode=blend` blends between photos instead of cutting, and `tpad=stop_mode=clone:stop_duration=2` holds the last photo for 2 seconds:
-
-```sh
-src-tauri/target/release/stabilize "samples/train clouds"/IMG_{4698,4699,4700,4701,4702,4703,4704,4705}.avif --points 940,637.5/1140,637.5/940,812.5/1140,812.5 --at IMG_4703.avif=846,641.5/1046,641.5/846,816.5/1046,816.5 --vf deflicker,tpad=stop_mode=clone:stop_duration=2 --out out/turbines.mp4
-```
-
-The whole sample folder, with every mark, is one script:
-
-```sh
-BIN=src-tauri/target/release/stabilize bash analysis/stabilize/train_clouds_all.sh out/all.mov
-```
 
 The marking UI is enframe's `/stabilize`; enframe's `bun run test:e2e` covers the walkthrough.
 
@@ -108,20 +87,6 @@ cargo test --release --manifest-path src-tauri/Cargo.toml -p stabilize
 6. Each photo is scaled so the anchor is the same size in all of them. The crop then keeps the anchor at one fixed spot in every photo. Portrait, landscape, 1x, 2x and 3x photos mix freely.
 7. The clip is sized at the median photo's zoom, so a single zoomed-out photo doesn't shrink the rest. The crops are encoded at `--fps` (default 4).
 
-[rust.md](rust.md) has how the Rust SIFT and AVIF handling differed from the retired Python reference, by a few parts in ten thousand.
-
-## Results on the train clouds samples
-
-| Run | Photos | Marks | Clip | Result |
-|-|-|-|-|-|
-| Heart cloud, IMG_4791–4795 | 5 | 1 | 1420x1452 | Holds across a portrait-to-landscape switch |
-| Cumulus over turbines, IMG_4698–4705 | 8 | 2 | 1674x1462 | Holds; IMG_4703 shows the cloud from a new angle and needed a mark |
-| Portrait cumulus, IMG_4718–4729 | 12 | 1 | 1200x1940, or 1590x2032 padded | Holds across a 1x → 2x lens switch (measured 2.55x); the tree (4721) and building (4725) frames are kept at estimated positions |
-| Whole folder, all 57 | 57 | 24 | 1442x1196 padded | 30 photos linked by tracking, 24 marked at scene changes, 3 estimated (cloud out of frame, tree, building) |
-
-In the whole-folder clip, photos taken at 2.5–3x appear small inside the padding. Keeping the cloud the same size means shrinking those photos, and they cover less sky than the 1x photos around them.
-
-Across scene changes, "the same cloud" is a judgement call. Where the shots allowed it, the mark follows the same cumulus tower: IMG_4698's tower links automatically to 4696's at 2.5x. In the mountain stretch (IMG_4766–4780) the marks hold the middle of a broad cloud deck.
 
 ## What didn't work
 
@@ -138,8 +103,6 @@ Across scene changes, "the same cloud" is a judgement call. Where the shots allo
 
 - [docs/prior-art.md](prior-art.md) — tools that keep one feature fixed across a sequence, and how they name their options.
 - [docs/wasm.md](wasm.md) — can this run in the browser? Pyodide matches a pair correctly but 12x slower than native, SIFT is missing from opencv.js, and browsers can't encode transparent video. Recommendation: track on the server behind enframe-serve, mark in the browser. The proof of concept is in the archived pinframe repository, `wasm/`.
-- [docs/rust.md](rust.md) — the Rust port: why it exists, how it compares to `anchor.py` on speed, memory and correctness, and what it meant for moving the tracker into enframe.
-- [docs/performance.md](performance.md) — `anchor.py`'s own performance measurements that the Rust comparison builds on.
 - [docs/ui-plan.md](ui-plan.md) — the marking UI plan behind the `mockups/stabilize/` sketches.
 
 ## No-code alternative
@@ -152,4 +115,4 @@ The one-click stabilizers (ffmpeg `vidstab`, Warp Stabilizer, Resolve's automati
 
 This project is licensed under [MIT](../../LICENSE).
 
-The Rust CLI depends on the crates and C libraries listed in [docs/rust.md](rust.md#crates-and-licenses), plus [FFmpeg](https://ffmpeg.org) for `.mov`, `.webm` and `--vf` (LGPL/GPL depending on the build; run as an external program, not bundled).
+The Rust CLI depends on the crates listed in the crates in `src-tauri/stabilize/Cargo.toml`, plus [FFmpeg](https://ffmpeg.org) for `.mov`, `.webm` and `--vf` (LGPL/GPL depending on the build; run as an external program, not bundled).

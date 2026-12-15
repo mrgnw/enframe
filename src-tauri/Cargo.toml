@@ -1,5 +1,5 @@
 [workspace]
-members = ["serve", "stabilize", "faces"]
+members = ["serve", "stabilize"]
 exclude = ["vendor"]
 
 [package]
@@ -11,11 +11,6 @@ edition = "2024"
 [lib]
 name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
-
-[[example]]
-name = "screenshots"
-path = "examples/screenshots.rs"
-required-features = ["screenshots"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -32,16 +27,11 @@ jxl-oxide = "0.12"
 rusqlite = { version = "0.32", features = ["bundled"] }
 rmp-serde = "1"
 rmpv = { version = "1", features = ["with-serde"] }
-xcap = { version = "0.8", optional = true }
-enigo = { version = "0.6", optional = true }
 rawler = "0.7"
-faces = { path = "faces" }
-sha2 = "0.10"
 
 [features]
 default = [ "custom-protocol" ]
 custom-protocol = [ "tauri/custom-protocol" ]
-screenshots = ["dep:xcap", "dep:enigo"]
 
 [profile.release.package.stabilize]
 debug = 1

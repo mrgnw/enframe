@@ -3,7 +3,7 @@
 // both shells. Screenshots are artifacts in captures/nav/, not compared with anything.
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { FOLDER } from './stabilize';
+const FOLDER = process.env.ENFRAME_E2E_FOLDER ?? '';
 
 const SHOTS = 'captures/nav';
 
@@ -37,6 +37,7 @@ test('the wordmark and the backquote switch between enframe and Stabilize', asyn
 
 	await page.keyboard.press('Backquote');
 	await expect(page).toHaveURL(/\/stabilize$/);
+	await expect(page.locator('.app-switch .trigger')).toHaveText('Stabilize');
 	await page.keyboard.press('Backquote');
 	await expect(page).toHaveURL(/\/$/);
 	// The browser's own tab shortcuts stay the browser's.
