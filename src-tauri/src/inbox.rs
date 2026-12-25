@@ -22,7 +22,7 @@ fn is_image(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn scan_inbox(directory: String) -> Result<Vec<InboxFile>, String> {
     let dir = Path::new(&directory);
     if !dir.is_dir() {

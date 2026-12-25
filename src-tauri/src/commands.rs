@@ -316,6 +316,7 @@ pub fn raw_as_jpeg(path: &str) -> Result<Option<Vec<u8>>, String> {
 // bounded. Base64 because Tauri serializes Vec<u8> as a JSON number array.
 // Async so the seconds-long decode runs off the main thread; a sync command would
 // beachball the window for every tile.
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn raw_thumbnail(path: String) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || raw_thumbnail_blocking(&path))
@@ -399,14 +400,14 @@ mod raw_thumbnail_tests {
     }
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn get_screenshot_mode() -> Option<i64> {
     std::env::var("SCREENSHOT_PHOTO_ID")
         .ok()
         .and_then(|v| v.parse().ok())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn save_image(path: String, data: String) -> Result<(), String> {
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(&data)
@@ -419,7 +420,7 @@ pub fn save_image(path: String, data: String) -> Result<(), String> {
 // serve's dispatcher forwards them positionally, so grouping them into a struct would
 // change both callers for no behavioral gain.
 #[expect(clippy::too_many_arguments)]
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn crop_and_export(
     source_path: String,
     output_path: String,
