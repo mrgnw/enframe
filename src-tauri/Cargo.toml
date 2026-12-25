@@ -17,15 +17,20 @@ name = "screenshots"
 path = "examples/screenshots.rs"
 required-features = ["screenshots"]
 
+[[bin]]
+name = "enframe"
+path = "src/main.rs"
+required-features = ["desktop"]
+
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2", features = [], optional = true }
 
 [dependencies]
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
-tauri = { version = "2", features = ["protocol-asset"] }
-tauri-plugin-fs = "2.4.5"
-tauri-plugin-dialog = "2.6.0"
+tauri = { version = "2", features = ["protocol-asset"], optional = true }
+tauri-plugin-fs = { version = "2.4.5", optional = true }
+tauri-plugin-dialog = { version = "2.6.0", optional = true }
 base64 = "0.22.1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "avif", "tiff", "webp", "rayon"] }
 jxl-oxide = "0.12"
@@ -38,7 +43,8 @@ rawler = "0.7"
 
 [features]
 default = [ "custom-protocol" ]
-custom-protocol = [ "tauri/custom-protocol" ]
+custom-protocol = [ "desktop", "tauri/custom-protocol" ]
+desktop = [ "dep:tauri", "dep:tauri-build", "dep:tauri-plugin-fs", "dep:tauri-plugin-dialog" ]
 screenshots = ["dep:xcap", "dep:enigo"]
 
 [profile.release.package.stabilize]

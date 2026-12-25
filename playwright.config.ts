@@ -35,7 +35,7 @@ export default defineConfig({
 	projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 	webServer: {
 		command: [
-			'bun run serve',
+			'cargo run --release --manifest-path src-tauri/Cargo.toml -p enframe-serve --',
 			`--port ${port}`,
 			'--web build',
 			`--db "${join(work, 'enframe.db')}"`,
