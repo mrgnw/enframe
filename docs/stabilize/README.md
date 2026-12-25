@@ -95,7 +95,7 @@ cargo test --release --manifest-path src-tauri/Cargo.toml -p stabilize
 
 ## Next steps, in order
 
-- **Point picking in a UI, not the terminal.** [docs/ui-plan.md](ui-plan.md) and the mockups in `mockups/stabilize/` sketch a phone-first flow: draw a box on the first photo, then mark any photo flagged `LOST`. The mockups are previewable at [00-start.html](https://mox.xcc.es/pinframe/00-start.html), [01-marking.html](https://mox.xcc.es/pinframe/01-marking.html) and [02-preview.html](https://mox.xcc.es/pinframe/02-preview.html). Marking 24 photos by typing coordinates is the slow part today.
+- **Point picking in a UI, not the terminal.** [docs/ui-plan.md](ui-plan.md) sketches a phone-first flow: draw a box on the first photo, then mark any photo flagged `LOST`. Marking 24 photos by typing coordinates is the slow part today.
 - **A choice between same-size and full-frame.** Keeping the cloud the same size shrinks zoomed photos. An option to keep each photo's own zoom would fill the frame instead, with the cloud changing size at lens switches.
 - **Soft lock.** Today the anchor is pinned exactly. Letting it drift a little along a smoothed path may look more natural.
 
@@ -103,7 +103,7 @@ cargo test --release --manifest-path src-tauri/Cargo.toml -p stabilize
 
 - [docs/prior-art.md](prior-art.md) — tools that keep one feature fixed across a sequence, and how they name their options.
 - [docs/wasm.md](wasm.md) — can this run in the browser? Pyodide matches a pair correctly but 12x slower than native, SIFT is missing from opencv.js, and browsers can't encode transparent video. Recommendation: track on the server behind enframe-serve, mark in the browser. The proof of concept is in the archived pinframe repository, `wasm/`.
-- [docs/ui-plan.md](ui-plan.md) — the marking UI plan behind the `mockups/stabilize/` sketches.
+- [docs/ui-plan.md](ui-plan.md) — the marking UI plan.
 
 ## No-code alternative
 

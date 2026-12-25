@@ -86,7 +86,7 @@ See [running modes](docs/running.md) for the headless server, static web build, 
 
 ## Run and test offline
 
-Nothing here needs the internet, a GPU, Docker or sound, and no model or codec is downloaded. Install dependencies once while online: `bun install --frozen-lockfile` fills `node_modules`, and `cargo fetch --locked --manifest-path src-tauri/Cargo.toml` fills the Cargo registry. Neither is vendored in the repository, so an offline machine needs those two caches in place. After that, every command below runs offline.
+Nothing here needs the internet, a GPU, Docker or sound, and no model or codec is downloaded. Without Bun, install it from npm with `npm install -g bun`. Install dependencies once while online: `bun install --frozen-lockfile` fills `node_modules`, and `cargo fetch --locked --manifest-path src-tauri/Cargo.toml` fills the Cargo registry. Neither is vendored in the repository, so an offline machine needs those two caches in place. After that, every command below runs offline.
 
 Generate the sample images (a landscape and an eight-frame series, all synthetic), build, and open the app in a browser at http://127.0.0.1:5911:
 
@@ -105,6 +105,13 @@ Run the tests:
 bun run test
 bun run check
 cargo test --offline --locked --workspace --release --manifest-path src-tauri/Cargo.toml
+```
+
+On Linux, test the local server and libraries without the desktop shell. This needs no WebKit or GTK:
+
+```sh
+cargo test --offline --locked --release --manifest-path src-tauri/Cargo.toml -p enframe-serve -p stabilize
+cargo test --offline --locked --release --manifest-path src-tauri/Cargo.toml -p enframe --no-default-features --lib
 ```
 
 The browser tests also need a Chromium that Playwright can launch; point `ENFRAME_E2E_CHROMIUM` at one:

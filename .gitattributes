@@ -1,0 +1,4 @@
+/.gitattributes export-ignore
+/.stignore export-ignore
+/docs/restore-yunet.md export-ignore
+/mockups export-ignore
