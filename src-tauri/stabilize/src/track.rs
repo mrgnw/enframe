@@ -98,26 +98,6 @@ pub struct Photo {
 	pub features: Features,
 }
 
-/// The features whose rounded position falls in the box, as OpenCV's mask filter keeps them.
-#[cfg(test)]
-pub fn features_in(photo: &Photo, cx: f64, cy: f64, w: f64, h: f64) -> Features {
-	let (sw, sh) = photo.small;
-	let round = |v: f64| v.round_ties_even() as i64;
-	let x0 = round(cx - w / 2.0).max(0);
-	let y0 = round(cy - h / 2.0).max(0);
-	let x1 = round(cx + w / 2.0).clamp(0, sw as i64);
-	let y1 = round(cy + h / 2.0).clamp(0, sh as i64);
-	let mut kept = Features::default();
-	for (kp, des) in photo.features.keypoints.iter().zip(&photo.features.descriptors) {
-		let (ax, ay) = ((kp.x + 0.5) as i64, (kp.y + 0.5) as i64);
-		if (x0..x1).contains(&ax) && (y0..y1).contains(&ay) {
-			kept.keypoints.push(*kp);
-			kept.descriptors.push(*des);
-		}
-	}
-	kept
-}
-
 fn mean(points: &[(f64, f64)]) -> (f64, f64) {
 	assert!(!points.is_empty());
 	let n = points.len() as f64;

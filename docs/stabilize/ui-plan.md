@@ -1,6 +1,6 @@
 # pinframe UI plan
 
-Written 2026-10-05 against `anchor.py` at commit e030dd8; updated 2026-10-06 to the decisions at the end of this file (card E5). Mockups: `mockups/00-start.html`, `mockups/01-marking.html`, `mockups/02-preview.html`.
+Written 2026-10-05 against `anchor.py` at commit e030dd8; updated 2026-10-06 to the decisions at the end of this file (card E5).
 
 ## Who it is for, and the one job
 

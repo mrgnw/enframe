@@ -73,12 +73,12 @@ pub struct LrAssetPaths {
     pub preview_path: Option<String>,
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn get_lightroom_library_path() -> Result<String, String> {
     library_path().map(|p| p.to_string_lossy().to_string())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_lr_albums() -> Result<Vec<LrAlbum>, String> {
     let db = open_wfindex()?;
     let mut stmt = db
@@ -111,7 +111,7 @@ pub fn list_lr_albums() -> Result<Vec<LrAlbum>, String> {
     Ok(albums)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_lr_album_assets(
     album_id: String,
     limit: Option<i64>,
@@ -159,7 +159,7 @@ pub fn list_lr_album_assets(
     Ok(assets)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn search_lr_assets(query: String, limit: Option<i64>) -> Result<Vec<LrAsset>, String> {
     let db = open_wfindex()?;
     let lim = limit.unwrap_or(100);
@@ -202,7 +202,7 @@ pub fn search_lr_assets(query: String, limit: Option<i64>) -> Result<Vec<LrAsset
     Ok(assets)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_lr_recent(limit: Option<i64>) -> Result<Vec<LrAsset>, String> {
     let db = open_wfindex()?;
     let lim = limit.unwrap_or(100);
@@ -293,7 +293,7 @@ fn resolve_proxy(
     )
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn get_lr_asset_paths(asset_ids: Vec<String>) -> Result<Vec<LrAssetPaths>, String> {
     let mcat = open_mcat()?;
     let wfindex = open_wfindex()?;

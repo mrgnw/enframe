@@ -844,33 +844,3 @@ mod tests {
 		}
 	}
 }
-
-/// The first octave's Gaussian layers, for comparison with OpenCV's.
-#[cfg(test)]
-pub fn first_octave(gray: &Image) -> Vec<Vec<f32>> {
-	let sig_diff = (SIGMA * SIGMA - 0.5 * 0.5 * 4.0).max(0.01).sqrt();
-	let mut layers = vec![blur(&upscale2(gray), sig_diff as f64)];
-	for s in &layer_sigmas()[1..] {
-		let next = blur(layers.last().unwrap(), *s);
-		layers.push(next);
-	}
-	layers.into_iter().map(|p| p.data).collect()
-}
-#[cfg(test)]
-#[test]
-#[ignore]
-fn blur_bench() {
-	let data: Vec<f32> = (0..2048 * 1536).map(|i| (i % 251) as f32).collect();
-	let plane = Plane { width: 2048, height: 1536, data };
-	for sigma in [1.2262735, 1.9465878, 3.0900156] {
-		let mut best = std::time::Duration::MAX;
-		for _ in 0..10 {
-			let t = std::time::Instant::now();
-			std::hint::black_box(blur(&plane, sigma));
-			best = best.min(t.elapsed());
-		}
-		let taps = gaussian_kernel(sigma).len();
-		let fmas = 2048.0 * 1536.0 * (taps + taps / 2 + 1) as f64;
-		println!("blur_bench: {taps} taps {best:?}, {:.1} GFMA/s", fmas / best.as_secs_f64() / 1e9);
-	}
-}

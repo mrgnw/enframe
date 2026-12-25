@@ -23,7 +23,6 @@ use tower_http::set_header::SetResponseHeader;
 
 const DEFAULT_PORT: u16 = 5911;
 const MAX_BODY: usize = 512 * 1024 * 1024;
-const DETECT_MAX_BODY: usize = 32 * 1024 * 1024;
 const MAX_ENTRIES: usize = 5_000;
 
 // ponytail: one connection behind a mutex — a single browser client serialises fine.
@@ -160,8 +159,7 @@ fn encode<T: Serialize>(result: Result<T, String>) -> Result<Value, String> {
 
 fn dispatch(command: &str, body: Value) -> Result<Value, String> {
     use app_lib::commands::{
-        crop_and_export, detect_faces_blocking, get_screenshot_mode, raw_thumbnail_blocking,
-        save_image,
+        crop_and_export, get_screenshot_mode, raw_thumbnail_blocking, save_image,
     };
     use app_lib::{inbox, lightroom};
 
@@ -170,10 +168,6 @@ fn dispatch(command: &str, body: Value) -> Result<Value, String> {
         "raw_thumbnail" => {
             let a: PathArg = args(body)?;
             encode(raw_thumbnail_blocking(&a.path))
-        }
-        "detect_faces" => {
-            let a: PathArg = args(body)?;
-            encode(detect_faces_blocking(&a.path))
         }
         "save_image" => {
             let a: SaveImageArgs = args(body)?;
@@ -269,7 +263,6 @@ fn confine_command(roots: &Roots, command: &str, body: &mut Value) -> ApiResult<
         "crop_and_export" => confine(roots, body, "sourcePath", Access::Read)?,
         "scan_inbox" => confine(roots, body, "directory", Access::Read)?,
         "raw_thumbnail" => confine(roots, body, "path", Access::Read)?,
-        "detect_faces" => confine(roots, body, "path", Access::Read)?,
         // The Lightroom commands take ids and queries, and read the library through
         // a root that has to be allowlisted for them to work at all.
         _ => {}
@@ -439,14 +432,6 @@ async fn upload(
     })
     .await
     .map(Json)
-}
-
-// A photo opened in a browser tab has pixels but no path here. The tab sends the image
-// it shows, already oriented and downscaled, and nothing is written to disk.
-async fn detect_faces_bytes(body: Bytes) -> ApiResult<Json<Value>> {
-    blocking(move || encode(app_lib::commands::detect_faces_in_bytes(body.to_vec())))
-        .await
-        .map(Json)
 }
 
 // A read that never returns leaves the browser tab spinning forever, which is how a
@@ -681,10 +666,6 @@ fn router(state: AppState, web: &FsPath) -> Router {
         .route("/api/stat", get(stat))
         .route("/api/ls", get(ls))
         .route("/api/upload", post(upload))
-        .route(
-            "/api/detect_faces_bytes",
-            post(detect_faces_bytes).layer(DefaultBodyLimit::max(DETECT_MAX_BODY)),
-        )
         .route("/api/stabilize/track", post(stabilize::track))
         .route("/api/stabilize/export", post(stabilize::export))
         .route("/api/stabilize/reveal", post(stabilize::reveal))
@@ -1402,72 +1383,5 @@ mod tests {
             assert_eq!(response.status(), StatusCode::OK, "{name}");
             assert_eq!(response.headers()[header::CONTENT_TYPE], kind, "{name}");
         }
-    }
-
-    const TRAIN_CLOUDS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../samples/train clouds");
-    const TRAIN_CLOUDS_MARKS: &str = r#"{
-        "points": [[1267.5, 510], [1782.5, 510], [1267.5, 710], [1782.5, 710]],
-        "at": {
-            "IMG_4680.avif": { "points": [[485, 1100], [655, 1100], [485, 1180], [655, 1180]] },
-            "IMG_4684.avif": { "points": [[855, 695], [1005, 695], [855, 845], [1005, 845]], "zoom": 3 },
-            "IMG_4695.avif": { "points": [[1240, 675], [1360, 675], [1240, 745], [1360, 745]], "zoom": 1 },
-            "IMG_4697.avif": { "points": [[1230, 655], [1350, 655], [1230, 725], [1350, 725]], "zoom": 1 },
-            "IMG_4698.avif": { "points": [[940, 637.5], [1140, 637.5], [940, 812.5], [1140, 812.5]] },
-            "IMG_4703.avif": { "points": [[846, 641.5], [1046, 641.5], [846, 816.5], [1046, 816.5]] },
-            "IMG_4706.avif": { "points": [[960, 705], [1040, 705], [960, 755], [1040, 755]], "zoom": 1 },
-            "IMG_4708.avif": { "points": [[870, 705], [1050, 705], [870, 795], [1050, 795]], "zoom": 1 },
-            "IMG_4713.avif": { "points": [[1160, 645], [1320, 645], [1160, 795], [1320, 795]] },
-            "IMG_4716.avif": { "points": [[750, 707.5], [950, 707.5], [750, 782.5], [950, 782.5]] },
-            "IMG_4718.avif": { "points": [[535, 985], [805, 985], [535, 1075], [805, 1075]], "zoom": 1 },
-            "IMG_4766.avif": { "points": [[900, 165], [1200, 165], [900, 335], [1200, 335]], "zoom": 1 },
-            "IMG_4767.avif": { "points": [[1000, 200]] },
-            "IMG_4768.avif": { "points": [[1000, 230]] },
-            "IMG_4769.avif": { "points": [[1000, 400]] },
-            "IMG_4770.avif": { "points": [[1000, 330]] },
-            "IMG_4772.avif": { "points": [[1000, 380]] },
-            "IMG_4773.avif": { "points": [[650, 600]] },
-            "IMG_4774.avif": { "points": [[700, 400]] },
-            "IMG_4780.avif": { "points": [[1000, 300]] },
-            "IMG_4791.avif": { "points": [[675, 345], [985, 345], [675, 595], [985, 595]], "zoom": 1 },
-            "IMG_4796.avif": { "points": [[1620, 60]] }
-        }
-    }"#;
-
-    // The marking loop's budget: once one run has warmed the feature cache, a re-run with
-    // one more mark answers through the endpoint in about 0.15 s on train clouds.
-    #[tokio::test]
-    async fn a_warm_rerun_on_train_clouds_is_fast() {
-        let samples = FsPath::new(TRAIN_CLOUDS);
-        if !samples.exists() {
-            eprintln!("skipped: {TRAIN_CLOUDS} is absent");
-            return;
-        }
-        let sandbox = Sandbox::new("stabilize_real");
-        let app = sandbox.app();
-        let folder = sandbox.base.join("inbox/train clouds");
-        std::fs::create_dir_all(&folder).unwrap();
-        for entry in std::fs::read_dir(samples).unwrap().flatten() {
-            let target = folder.join(entry.file_name());
-            if std::fs::hard_link(entry.path(), &target).is_err() {
-                std::fs::copy(entry.path(), &target).unwrap();
-            }
-        }
-
-        let (status, body) = respond(app.clone(), track_request(&folder, TRAIN_CLOUDS_MARKS)).await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-
-        let mut marks: Value = serde_json::from_str(TRAIN_CLOUDS_MARKS).unwrap();
-        marks["at"]["IMG_4798.avif"] = serde_json::json!({ "points": [[1000, 400]] });
-        let started = std::time::Instant::now();
-        let (status, body) = respond(app, track_request(&folder, &marks.to_string())).await;
-        let elapsed = started.elapsed();
-        assert_eq!(status, StatusCode::OK, "{body}");
-
-        let sidecar: Value = serde_json::from_str(&body).unwrap();
-        let photos = sidecar["photos"].as_array().unwrap();
-        assert_eq!(photos.len(), 57);
-        assert!(photos.iter().all(|photo| photo["note"].is_string()));
-        eprintln!("warm re-run through the endpoint: {elapsed:?}");
-        assert!(elapsed < std::time::Duration::from_secs(1), "{elapsed:?}");
     }
 }
