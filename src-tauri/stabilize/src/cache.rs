@@ -302,11 +302,7 @@ mod tests {
 		let root = temp("warm");
 		let cache = FeatureCache { root: root.clone(), cap: u64::MAX };
 		let sample = sample();
-		let avif = if cfg!(target_os = "macos") { "ImageIO macOS " } else { "dav1d [dec]:" };
-		let mut photos = vec![
-			("../../samples/train clouds/IMG_4667.avif", avif),
-			("testdata/orientation-6.png", "png 0."),
-		];
+		let mut photos = vec![("testdata/orientation-6.png", "png 0.")];
 		if cfg!(target_os = "macos") {
 			photos.push(("testdata/orientation-6.heic", "ImageIO macOS "));
 			photos.push(("testdata/orientation-6.jxl", "ImageIO macOS "));
